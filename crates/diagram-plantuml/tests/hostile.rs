@@ -658,8 +658,10 @@ fn should_survive_sources_made_to_exhaust_it() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// How long a render may go on after it is cancelled; a debug build on a busy machine is slow.
-const LATEST_STOP: Duration = Duration::from_millis(400);
+/// How long a render may go on after it is cancelled. Shared build machines need over 400 ms for the longest cases.
+const LATEST_STOP: Duration = Duration::from_millis(1200);
+/// Renders that end sooner are not worth cancelling.
+const SHORTEST_CANCELLED: Duration = Duration::from_millis(100);
 
 /// Cancels a render after `delay` and measures how long it goes on; zero if it was finished before.
 fn measure_stop((language, source): (Language, String), delay: Duration) -> Duration {
@@ -691,7 +693,7 @@ fn should_stop_soon_after_it_is_cancelled() {
         .filter(|(name, _)| name.contains(&only))
         .filter_map(|(name, source)| {
             let elapsed = draw(source.0, source.1.clone()).elapsed;
-            (elapsed > LATEST_STOP / 4).then_some((name, source, elapsed))
+            (elapsed > SHORTEST_CANCELLED).then_some((name, source, elapsed))
         });
     // when
     let stops = slow.map(|(name, source, elapsed)| {

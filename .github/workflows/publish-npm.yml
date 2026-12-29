@@ -19,8 +19,8 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -35,4 +35,11 @@ jobs:
       - run: rustup toolchain install 1.99.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.99.0
       - run: crates/diagram-web/build.sh
       - run: node --test crates/diagram-web/smoke.test.mjs
-      - run: npm publish ./crates/diagram-web/npm --provenance --access public
+      - name: Publish, unless this version is there already, as the first one is, which had to be published by hand
+        run: |
+          package="$(node -p 'const p = require("./crates/diagram-web/package.json"); p.name + "@" + p.version')"
+          if npm view "$package" version 2>/dev/null | grep -q .; then
+            echo "$package is on npm already"
+          else
+            npm publish ./crates/diagram-web/npm --provenance --access public
+          fi
