@@ -131,7 +131,7 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
 name = "diagram-corpus"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "diagram-dot",
@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "diagram-dot"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diagram-layout",
  "diagram-scene",
@@ -158,14 +158,14 @@ dependencies = [
 
 [[package]]
 name = "diagram-layout"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "resvg",
 ]
 
 [[package]]
 name = "diagram-plantuml"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diagram-dot",
  "diagram-scene",
@@ -179,14 +179,14 @@ dependencies = [
 
 [[package]]
 name = "diagram-scene"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "roxmltree",
 ]
 
 [[package]]
 name = "diagram-web"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "diagram-dot",
  "diagram-plantuml",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "graphviz-layout"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
@@ -387,7 +387,7 @@ checksum = "364b49d1c98c07972e16fe1346463becc08bcd663da04e6e37ab1bea068dce6a"
 
 [[package]]
 name = "layout-oracle"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "graphviz-layout",
  "serde",

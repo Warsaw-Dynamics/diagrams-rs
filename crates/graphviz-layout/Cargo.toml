@@ -2,7 +2,7 @@
 name = "graphviz-layout"
 description = "The layout of Graphviz's dot, translated to Rust"
 # written out, so that the archive of this folder builds alone
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "EPL-2.0"
 repository = "https://github.com/Warsaw-Dynamics/diagrams-rs"

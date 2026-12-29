@@ -1,6 +1,6 @@
 {
   "name": "diagrams-rs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PlantUML and Graphviz DOT diagrams in the browser and in Node, drawn by a WebAssembly module",
   "keywords": [
     "plantuml",
