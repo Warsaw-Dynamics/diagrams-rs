@@ -1,0 +1,17 @@
+@startuml
+title An order
+actor Reader
+box "Shop" #LightBlue
+  participant Web
+  database Stock
+end box
+Reader -> Web ++ : order
+alt in stock
+  Web -> Stock : reserve
+  Stock --> Web : **ok**
+else sold out
+  Web --> Reader : sorry
+end
+note right of Web : a //note//
+Web --> Reader -- : done
+@enduml

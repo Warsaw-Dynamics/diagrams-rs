@@ -1,0 +1,18 @@
+@startuml
+start
+:build;
+if (tests pass?) then (yes)
+  fork
+    :publish package;
+  fork again
+    :write notes;
+  end fork
+else (no)
+  :report;
+  stop
+endif
+repeat
+  :watch metrics;
+repeat while (quiet?) is (no) not (yes)
+stop
+@enduml

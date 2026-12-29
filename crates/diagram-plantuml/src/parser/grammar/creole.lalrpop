@@ -1,0 +1,33 @@
+grammar;
+use crate::{creole::{Atom, Block, Cell, CellKind, Change, Inline, Line, LineKind, Row, Tint}, parser::{creole::Token, error::ParseFailure}};
+pub Document: Vec<Block> = Block*;
+Block: Block = {
+    <Line> => Block::Line(<>),
+    "table" <Row*> "table end" => Block::Table(<>),
+};
+Row: Row = <tint:"row"> <cells:Cell*> "row end" => Row{tint,cells};
+Cell: Cell = <kind:"cell"> <lines:Line*> "cell end" => Cell{kind,lines};
+Line: Line = <kind:"line"> <items:Inline*> "line end" => Line{kind,items};
+Inline: Inline = {
+    "text" => Inline::Text(<>),
+    "atom" => Inline::Atom(<>),
+    <change:"open"> <items:Inline*> "close" => Inline::Span(change,items),
+};
+extern {
+ type Location=usize;
+ type Error=ParseFailure;
+ enum Token {
+ "table"=>Token::Table,
+ "table end"=>Token::TableEnd,
+ "row"=>Token::Row(<Tint>),
+ "row end"=>Token::RowEnd,
+ "cell"=>Token::Cell(<CellKind>),
+ "cell end"=>Token::CellEnd,
+ "line"=>Token::Line(<LineKind>),
+ "line end"=>Token::LineEnd,
+ "text"=>Token::Text(<String>),
+ "atom"=>Token::Atom(<Atom>),
+ "open"=>Token::Open(<Change>),
+ "close"=>Token::Close,
+ }
+}

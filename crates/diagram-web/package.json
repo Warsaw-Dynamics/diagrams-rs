@@ -1,0 +1,70 @@
+{
+  "name": "diagrams-rs",
+  "version": "0.1.0",
+  "description": "PlantUML and Graphviz DOT diagrams in the browser and in Node, drawn by a WebAssembly module",
+  "keywords": [
+    "plantuml",
+    "graphviz",
+    "dot",
+    "diagram",
+    "uml",
+    "svg",
+    "wasm"
+  ],
+  "license": "AGPL-3.0-only AND EPL-2.0 AND MIT AND Apache-2.0 AND OFL-1.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Warsaw-Dynamics/diagrams-rs.git",
+    "directory": "crates/diagram-web"
+  },
+  "homepage": "https://github.com/Warsaw-Dynamics/diagrams-rs#readme",
+  "bugs": "https://github.com/Warsaw-Dynamics/diagrams-rs/issues",
+  "type": "module",
+  "main": "./diagram.js",
+  "types": "./diagram.d.ts",
+  "exports": {
+    ".": {
+      "types": "./diagram.d.ts",
+      "default": "./diagram.js"
+    },
+    "./dot": {
+      "types": "./dot.d.ts",
+      "default": "./dot.js"
+    },
+    "./node": {
+      "types": "./node.d.ts",
+      "default": "./node.js"
+    },
+    "./pkg/*": "./pkg/*",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "./diagram-worker.js"
+  ],
+  "files": [
+    "diagram.js",
+    "diagram.d.ts",
+    "dot.js",
+    "dot.d.ts",
+    "node.js",
+    "node.d.ts",
+    "renderer.js",
+    "diagram-worker.js",
+    "wasm-abi.js",
+    "fonts.js",
+    "png.js",
+    "pkg/diagram_web.wasm",
+    "pkg/diagram_web_dot.wasm",
+    "pkg/fonts/*.ttf",
+    "pkg/licenses/",
+    "LICENSE",
+    "LICENSE-EXCEPTION.md",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

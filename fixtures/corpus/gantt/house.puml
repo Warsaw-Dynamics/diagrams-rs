@@ -1,0 +1,11 @@
+@startgantt
+Project starts 2026-03-02
+saturday are closed
+sunday are closed
+[Foundations] lasts 5 days
+[Walls] lasts 8 days
+[Walls] starts at [Foundations]'s end
+[Roof] lasts 4 days
+[Roof] starts at [Walls]'s end
+[Finished] happens at [Roof]'s end
+@endgantt

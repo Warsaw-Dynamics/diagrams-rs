@@ -1,0 +1,27 @@
+@startuml
+actor Reader as reader
+participant "search.html" as page <<Search form>>
+participant "Search.kt" as search <<(C,#ADD1B2) Query service>>
+participant "Index.kt" as index <<(C,#ADD1B2) Book index>>
+
+box "Library Site" #LightBlue
+	participant page
+end box
+
+box "Catalogue Server" #LightGreen
+	participant search
+	participant index
+end box
+
+reader -> page : type(title)
+page -> page : trim(title)
+alt long enough
+    page -> search : find(title)
+    search -> index : lookup(words)
+    index --> search : books
+    search --> page : list
+    page --> reader : show the books
+else too short
+    page --> reader : ask for more letters
+end
+@enduml

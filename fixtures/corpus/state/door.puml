@@ -1,0 +1,14 @@
+@startuml
+[*] --> Closed
+Closed --> Open : push
+Open --> Closed : close
+Closed --> Locked : turn key
+state Locked {
+  [*] --> Armed
+  Armed --> Alarm : forced
+  --
+  [*] --> Silent
+}
+Locked --> [*]
+Open : light is on
+@enduml

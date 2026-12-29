@@ -1,0 +1,12 @@
+@startchen
+entity Author {
+  Name <<key>>
+}
+entity Book {
+  Title
+}
+relationship Writes {
+}
+Writes -1- Author
+Writes -N- Book
+@endchen

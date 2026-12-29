@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Container>
+Person(buyer, "Buyer", "Orders things")
+System_Boundary(shop, "Shop") {
+  Container(web, "Web app", "Rust", "Shows the catalogue")
+  ContainerDb(store, "Store", "SQL", "Orders")
+}
+Rel(buyer, web, "Uses", "HTTPS")
+Rel(web, store, "Reads and writes")
+@enduml

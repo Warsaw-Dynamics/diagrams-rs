@@ -1,0 +1,42 @@
+use crate::{parser::regex::{Opening, Token}, railroad::tile::{Count, Frame, Tile}};
+
+grammar<'i>;
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "literal" => Token::Literal(<&'i str>),
+        "class" => Token::Class(<&'i str>),
+        "group" => Token::Group(<Vec<String>>),
+        "(" => Token::Open(<Opening<'i>>),
+        ")" => Token::Close,
+        "|" => Token::Pipe,
+        "count" => Token::Count(<Count>),
+    }
+}
+
+pub Choice: Tile = <first: Sequence> <rest: ("|" <Sequence>)*> =>
+    Tile::choose([first].into_iter().chain(rest).collect());
+
+Sequence: Tile = <tiles: Counted*> => Tile::spell(tiles);
+
+Counted: Tile = {
+    <Atom>,
+    <tile: Counted> <count: "count"> => tile.repeat(count),
+};
+
+Atom: Tile = {
+    <text: "literal"> => Tile::named(Frame::Literal, text),
+    <text: "class"> => Tile::named(Frame::Name, text),
+    <items: "group"> => match items.split_first() {
+        Some((first, rest)) if first == "^" && !rest.is_empty() => Tile::AllBut(rest.to_vec()),
+        _ => Tile::Group(items),
+    },
+    <opening: "("> <tile: Choice> ")" => match opening {
+        Opening::Plain => tile,
+        Opening::Named(name) => Tile::Named(name.to_owned(), Box::new(tile)),
+        Opening::Look(sign) => Tile::Look(sign.to_owned(), Box::new(tile)),
+    },
+};

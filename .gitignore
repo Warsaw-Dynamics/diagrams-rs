@@ -1,0 +1,6 @@
+/target/
+/tools/plantuml-grammar-gen/target/
+/crates/diagram-web/pkg/
+/crates/diagram-web/npm/
+node_modules/
+*.tgz

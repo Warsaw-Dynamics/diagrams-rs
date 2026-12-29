@@ -1,0 +1,43 @@
+use crate::{parser::salt::Token, salt::syntax::*};
+grammar;
+
+pub Wireframe: Widget = <panel:Panel> => panel.content;
+
+Panel: Cell = {
+    <border:"table"> <cells:Cell*> <end:"}"> => Cell { content: Widget::Table(Table::arrange(border, None, cells)), end },
+    <title:"titled"> <cells:Cell*> <end:"}"> => Cell { content: Widget::Table(Table::arrange(Border::Titled, Some(title), cells)), end },
+    <bars:"scroll"> <cells:Cell*> <end:"}"> => Cell { content: Widget::Scrolled(bars, Table::arrange(Border::Outside, None, cells)), end },
+    <border:"tree"> <items:TreeItem*> <end:"}"> => Cell { content: Widget::Tree(border, grow_tree(items)), end },
+    "compass" <sides:Region*> <end:"}"> => Cell { content: Widget::Compass(sides), end },
+    "tabs" <names:"raw"*> <end:"}"> => Cell { content: Widget::Tabs(names), end },
+    "menu" <names:"raw"*> <end:"}"> => Cell { content: Widget::Menu(Menu::arrange(names)), end },
+    <name:"pixels"> <rows:"raw"*> <end:"}"> => Cell { content: Widget::Pixels(name, rows.into_iter().map(|row| row.content).collect()), end },
+};
+
+Cell: Cell = { "widget", Panel };
+
+TreeItem: TreeItem = {
+    "raw" => TreeItem::Label(<>),
+    Cell => TreeItem::Cell(<>),
+};
+
+Region: (Side, Widget) = <side:"side"> <cell:Cell> => (side, cell.content);
+
+extern {
+    type Location = usize;
+    type Error = String;
+    enum Token {
+        "table" => Token::Table(<Border>),
+        "titled" => Token::Titled(<String>),
+        "tree" => Token::Tree(<Border>),
+        "scroll" => Token::Scroll(<Bars>),
+        "compass" => Token::Compass,
+        "side" => Token::Side(<Side>),
+        "tabs" => Token::Tabs,
+        "menu" => Token::Menu,
+        "pixels" => Token::Pixels(<Option<String>>),
+        "}" => Token::Close(<End>),
+        "widget" => Token::Widget(<Cell>),
+        "raw" => Token::Raw(<Cell<String>>),
+    }
+}

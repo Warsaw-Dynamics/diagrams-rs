@@ -1,0 +1,17 @@
+[package]
+name = "diagram-scene"
+description = "A finished diagram as a list of shapes, its SVG, and what the diagram crates share"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# lets the tests of the language crates cancel a render at a chosen checkpoint
+testing = []
+
+[dependencies]
+
+[dev-dependencies]
+roxmltree = "=0.21.1"

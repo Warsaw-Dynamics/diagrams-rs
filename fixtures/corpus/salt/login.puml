@@ -1,0 +1,8 @@
+@startsalt
+{+
+  Name     | "ann     "
+  Password | "****    "
+  [X] Stay signed in | .
+  [Cancel] | [ Sign in ]
+}
+@endsalt

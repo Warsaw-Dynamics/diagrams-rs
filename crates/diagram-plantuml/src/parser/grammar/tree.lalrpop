@@ -1,0 +1,31 @@
+use crate::tree::{lexer::Token, syntax::*};
+grammar<'i>;
+
+pub Line: Line<'i> = {
+    <marker:"marker"> <marks:"mark"*> <text:"text"?> <stereotypes:"stereotype"*> => {
+        let label = text.map(|text| text.to_owned());
+        Line::Node(Node { stereotypes, ..Node::new(marker, &marks, label) })
+    },
+    <marker:"marker"> <marks:"mark"*> <text:"quoted"> "as" <code:"word"> <stereotypes:"stereotype"*> =>
+        Line::Node(Node { stereotypes, code: Some(code), ..Node::new(marker, &marks, Some(text.to_owned())) }),
+    <from:"word"> "arrow" <to:"word"> <color:"color"?> <stereotypes:"stereotype"*> "text"? =>
+        Line::Link(Link { from, to, color, stereotypes }),
+    <words:"word"+> "direction" "word"* =>? read_direction(&words).ok_or_else(|| "it names no side".to_owned()).map_err(|error| lalrpop_util::ParseError::User { error }),
+};
+
+extern {
+    type Location = usize;
+    type Error = String;
+    enum Token<'i> {
+        "marker" => Token::Marker(<&'i str>),
+        "mark" => Token::Mark(<Mark<'i>>),
+        "text" => Token::Text(<&'i str>),
+        "quoted" => Token::Quoted(<&'i str>),
+        "as" => Token::As,
+        "stereotype" => Token::Stereotype(<&'i str>),
+        "word" => Token::Word(<&'i str>),
+        "direction" => Token::Direction,
+        "color" => Token::Color(<&'i str>),
+        "arrow" => Token::Arrow,
+    }
+}

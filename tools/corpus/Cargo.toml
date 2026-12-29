@@ -1,0 +1,22 @@
+[package]
+name = "diagram-corpus"
+description = "Measures the diagram crates against real files"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.22.1"
+diagram-dot = { path = "../../crates/diagram-dot" }
+diagram-plantuml = { path = "../../crates/diagram-plantuml" }
+diagram-scene = { path = "../../crates/diagram-scene" }
+regex = "=1.13.1"
+resvg = "=0.46.0"
+roxmltree = "=0.21.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "=0.10.9"
+svgtypes = "=0.16.1"
+tempfile = "3"

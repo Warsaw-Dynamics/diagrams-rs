@@ -1,0 +1,13 @@
+@startuml
+robust "Server" as S
+concise "User" as U
+@0
+S is Idle
+U is Reading
+@100
+U -> S : click
+S is Busy
+@250
+S is Idle
+U is Waiting
+@enduml

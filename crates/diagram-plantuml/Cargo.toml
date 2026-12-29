@@ -1,0 +1,21 @@
+[package]
+name = "diagram-plantuml"
+description = "Draws PlantUML diagrams without Java"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only AND MIT"
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+diagram-dot = { path = "../diagram-dot" }
+diagram-scene = { path = "../diagram-scene" }
+graphviz-layout = { path = "../graphviz-layout" }
+lalrpop-util = { version = "=0.23.2", default-features = false }
+miniz_oxide = { version = "0.8.9", default-features = false, features = ["with-alloc"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+
+[dev-dependencies]
+diagram-scene = { path = "../diagram-scene", features = ["testing"] }
+roxmltree = "=0.21.1"
+usvg = { version = "=0.46.0", default-features = false, features = ["text"] }

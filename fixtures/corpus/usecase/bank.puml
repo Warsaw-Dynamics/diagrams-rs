@@ -1,0 +1,13 @@
+@startuml
+left to right direction
+actor Client
+actor Clerk
+rectangle Bank {
+  usecase "Withdraw cash" as withdraw
+  usecase "Check limit" as limit
+  (Open account)
+}
+Client --> withdraw
+Clerk --> (Open account)
+withdraw ..> limit : <<include>>
+@enduml

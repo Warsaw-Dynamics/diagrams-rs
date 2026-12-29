@@ -1,0 +1,11 @@
+@startuml
+package Ingest {
+  [Reader] as reader
+  [Parser] as parser
+}
+interface Records
+database Archive
+reader --> parser : lines
+parser - Records
+Records ..> Archive : stores
+@enduml

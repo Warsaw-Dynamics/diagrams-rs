@@ -1,0 +1,19 @@
+@startuml
+!$names = ["Api", "Queue", "Mailer"]
+!function $label($name)
+!return $name + " service"
+!endfunction
+!procedure $service($name)
+!$title = $label($name)
+component "$title" as $name
+!endprocedure
+!foreach $name in $names
+$service($name)
+!endfor
+!if (%strlen("abc") == 3)
+Api --> Queue
+!else
+Queue --> Api
+!endif
+Queue --> Mailer
+@enduml

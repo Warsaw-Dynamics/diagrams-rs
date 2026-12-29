@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; font-src 'self' data:">
+<title>PlantUML and DOT in the browser</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<header>
+  <h1>PlantUML and DOT</h1>
+  <label>Example <select id="example"></select></label>
+  <label>Language
+    <select id="language">
+      <option value="auto">Detect</option>
+      <option value="plantuml">PlantUML</option>
+      <option value="dot">DOT</option>
+    </select>
+  </label>
+  <label>Open <input id="file" type="file" accept=".puml,.plantuml,.pu,.iuml,.wsd,.dot,.gv,.txt"></label>
+  <span class="space"></span>
+  <button id="svg" type="button">Save SVG</button>
+  <button id="png" type="button">Save PNG</button>
+</header>
+<main>
+  <textarea id="source" aria-label="Diagram source" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  <section aria-label="Diagram">
+    <div id="stage"><img id="picture" alt="The drawn diagram" hidden></div>
+    <div id="tools">
+      <select id="diagram" aria-label="Which diagram of the source" hidden></select>
+      <button id="smaller" type="button" aria-label="Zoom out">−</button>
+      <output id="zoom">100 %</output>
+      <button id="larger" type="button" aria-label="Zoom in">+</button>
+      <button id="fit" type="button" aria-pressed="true">Fit</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <p id="message" role="status"></p>
+  <p id="facts"></p>
+</footer>
+<script type="module" src="page.js"></script>
+</html>

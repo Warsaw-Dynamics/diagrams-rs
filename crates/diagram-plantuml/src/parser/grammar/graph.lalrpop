@@ -1,0 +1,166 @@
+// One statement of a class, object, component, deployment, use case or state diagram.
+// Forms follow PlantUML MIT's command classes; attributes are taken in any order.
+grammar<'input>;
+use crate::graphs::{syntax::*, token::Token};
+use crate::parser::error::ParseFailure;
+
+// Statements without an arrow.
+pub Statement: Statement<'input> = {
+    <keyword:"keyword"> <attributes:Attribute*> <ending:Ending> =>
+        Statement::Declaration(Declaration { keyword: Some(keyword), visibility: None, attributes, ending }),
+    <visibility:"visibility"> <keyword:"keyword"> <attributes:Attribute*> <ending:Ending> =>
+        Statement::Declaration(Declaration { keyword: Some(keyword), visibility: Some(visibility), attributes, ending }),
+    <start:@L> <name:Name> <attributes:Attribute*> <ending:Ending> <end:@R> =>?
+        crate::graphs::reader::read_named(name, attributes, ending, start..end)
+            .map_err(|error| lalrpop_util::ParseError::User { error }),
+    "note" <note:Note> => Statement::Note(note),
+    "}" => Statement::Close,
+    <"region"> => Statement::Region(<>),
+    <"flow"> => Statement::Flow(<>),
+    <verb:"verb"> <words:"rest word"+> => Statement::Visibility(verb, words),
+    "set" <"rest word"> => Statement::Separator(<>),
+    "url" <name:Name> "word"? <link:"link"> => Statement::Link(name, link),
+    "ignored" => Statement::Nothing,
+};
+
+Note: Note<'input> = {
+    <side:"side"> <attributes:NoteAttribute*> <ending:Ending> =>
+        Note { subject: Subject::Last(side), quoted: None, attributes, ending },
+    <side:"side"> "of" <name:Name> <attributes:NoteAttribute*> <ending:Ending> =>
+        Note { subject: Subject::Of(side, name), quoted: None, attributes, ending },
+    <side:"side"?> "on" <attributes:NoteAttribute*> <ending:Ending> =>
+        Note { subject: Subject::Link(side.unwrap_or(Side::Bottom)), quoted: None, attributes, ending },
+    "as" <name:Name> <attributes:NoteAttribute*> <ending:Ending> =>
+        Note { subject: Subject::Named(name), quoted: None, attributes, ending },
+    <quoted:"quoted"> <before:NoteAttribute*> "as" <name:Name> <after:NoteAttribute*> =>
+        Note { subject: Subject::Named(name), quoted: Some(quoted), attributes: [before, after].concat(), ending: Ending::None },
+};
+
+Name: Name<'input> = {
+    <text:"word"> => Name { text, quoting: Quoting::Plain },
+    <text:"quoted"> => Name { text, quoting: Quoting::Quoted },
+    <text:"bracketed"> => Name { text, quoting: Quoting::Component },
+    <text:"round"> => Name { text, quoting: Quoting::Usecase },
+    <text:"round/"> => Name { text, quoting: Quoting::BusinessUsecase },
+    <text:"colons"> => Name { text, quoting: Quoting::Actor },
+    <text:"colons/"> => Name { text, quoting: Quoting::BusinessActor },
+    "()" <text:"word"> => Name { text, quoting: Quoting::Interface },
+    "()" <text:"quoted"> => Name { text, quoting: Quoting::Interface },
+    <text:"bar"> => Name { text, quoting: Quoting::Bar },
+};
+
+Attribute: Attribute<'input> = {
+    <NoteAttribute>,
+    <"outline"> => Attribute::Outline(<>),
+    <"generic"> => Attribute::Generic(<>),
+    <Name> => Attribute::Name(<>),
+    "as" <Name> => Attribute::Alias(<>),
+    "extends" <Name> => Attribute::Extends(<>),
+    "implements" <Name> => Attribute::Implements(<>),
+};
+
+// What stands behind the closing quote or bracket of a text of several lines.
+pub Attributes: Vec<Attribute<'input>> = <Attribute*>;
+
+NoteAttribute: Attribute<'input> = {
+    <"stereotype"> => Attribute::Stereotype(<>),
+    <"tag"> => Attribute::Tag(<>),
+    <"link"> => Attribute::Link(<>),
+    <"color"> => Attribute::Color(<>),
+    <"text"> => Attribute::Text(<>),
+};
+
+Ending: Ending<'input> = {
+    () => Ending::None,
+    "{" => Ending::Open,
+    "{" "}" => Ending::Empty,
+    <"open bracket"> => Ending::Bracket(<>),
+    "as" <"open quote"> => Ending::Quote(<>),
+};
+
+// Statements with an arrow.
+pub Relation: Statement<'input> = {
+    <weight:"weight"?> <before:Point+> <tail:"tail"?> <shaft:Shaft+> <head:"head"?> <after:Point+> <attributes:LateAttribute*> =>
+        Statement::Relation(Relation {
+            weight,
+            before,
+            arrow: Arrow::new(tail.unwrap_or_default(), &shaft, head.unwrap_or_default()),
+            after,
+            attributes,
+        }),
+};
+
+Shaft: Shaft<'input> = {
+    <"body"> => Shaft::Body(<>),
+    <"style"> => Shaft::Style(<>),
+    <"turn"> => Shaft::Turn(<>),
+    <"middle"> => Shaft::Middle(<>),
+};
+
+Point: Point<'input> = {
+    <Name> => Point::Name(<>),
+    <"pseudo"> => Point::Pseudo(<>),
+    <owner:"owner"> <pseudo:"pseudo"> => Point::Inner(owner, pseudo),
+    <"role"> => Point::Role(<>),
+    <"point stereotype"> => Point::Stereotype(<>),
+    <"keyword"> => Point::Keyword(<>),
+};
+
+LateAttribute: Attribute<'input> = {
+    <NoteAttribute>,
+    "as" <Name> => Attribute::Alias(<>),
+};
+
+extern {
+    type Location = usize;
+    type Error = ParseFailure;
+    enum Token<'input> {
+        "keyword" => Token::Keyword(<Keyword>),
+        "visibility" => Token::Visibility(<char>),
+        "as" => Token::As,
+        "extends" => Token::Extends,
+        "implements" => Token::Implements,
+        "note" => Token::Note,
+        "side" => Token::Side(<Side>),
+        "of" => Token::Of,
+        "on" => Token::OnLink,
+        "word" => Token::Word(<&'input str>),
+        "quoted" => Token::Quoted(<&'input str>),
+        "bracketed" => Token::Bracketed(<&'input str>),
+        "round" => Token::Round(<&'input str>),
+        "round/" => Token::RoundSlash(<&'input str>),
+        "colons" => Token::Colons(<&'input str>),
+        "colons/" => Token::ColonsSlash(<&'input str>),
+        "()" => Token::Ring,
+        "bar" => Token::Bar(<&'input str>),
+        "pseudo" => Token::Pseudo(<Pseudo>),
+        "owner" => Token::Owner(<&'input str>),
+        "role" => Token::Role(<&'input str>),
+        "stereotype" => Token::Stereotype(<&'input str>),
+        "point stereotype" => Token::PointStereotype(<&'input str>),
+        "tag" => Token::Tag(<&'input str>),
+        "link" => Token::Link(<&'input str>),
+        "color" => Token::Color(<&'input str>),
+        "outline" => Token::Outline(<&'input str>),
+        "generic" => Token::Generic(<&'input str>),
+        "text" => Token::Text(<&'input str>),
+        "weight" => Token::Weight(<&'input str>),
+        "tail" => Token::Tail(<Head>),
+        "body" => Token::Body(<&'input str>),
+        "style" => Token::Style(<&'input str>),
+        "turn" => Token::Turn(<Turn>),
+        "middle" => Token::Middle(<Middle>),
+        "head" => Token::Head(<Head>),
+        "{" => Token::OpenBrace,
+        "}" => Token::CloseBrace,
+        "open bracket" => Token::OpenBracket(<&'input str>),
+        "open quote" => Token::OpenQuote(<&'input str>),
+        "region" => Token::Region(<Stacking>),
+        "flow" => Token::Flow(<Flow>),
+        "verb" => Token::Verb(<Verb>),
+        "rest word" => Token::RestWord(<&'input str>),
+        "set" => Token::SetSeparator,
+        "url" => Token::UrlOf,
+        "ignored" => Token::Ignored,
+    }
+}

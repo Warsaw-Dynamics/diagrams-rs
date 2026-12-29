@@ -1,0 +1,18 @@
+digraph pipeline {
+  rankdir=LR
+  node [shape=box, style="rounded,filled", fillcolor=white]
+  source [shape=note]
+  subgraph cluster_parse {
+    label="Parse"; style=filled; color=lightgrey
+    lexer -> parser -> model
+  }
+  subgraph cluster_draw {
+    label="Draw"; color=blue
+    layout -> scene -> svg
+    scene -> png
+  }
+  source -> lexer
+  model -> layout [label="graph"]
+  parser -> error [style=dashed, color=red]
+  error [shape=octagon, color=red]
+}

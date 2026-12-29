@@ -1,0 +1,10 @@
+@startuml
+(*) --> "Boil water"
+if "Water hot?" then
+  -->[yes] "Pour"
+  --> (*)
+else
+  -->[no] "Wait"
+  --> "Boil water"
+endif
+@enduml

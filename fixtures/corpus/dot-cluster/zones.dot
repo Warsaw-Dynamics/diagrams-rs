@@ -1,0 +1,11 @@
+digraph zones {
+  compound=true;
+  subgraph cluster_front { label="Front"; style=filled; color=lightgrey; a1 -> a2; }
+  subgraph cluster_back {
+    label="Back";
+    subgraph cluster_data { label="Data"; d1; d2; }
+    b1 -> d1;
+  }
+  a2 -> b1 [lhead=cluster_back];
+  a1 -> d2;
+}

@@ -1,0 +1,10 @@
+digraph table {
+  node [shape=plain];
+  user [label=<
+    <table border="0" cellborder="1" cellspacing="0">
+      <tr><td colspan="2" bgcolor="lightblue"><b>user</b></td></tr>
+      <tr><td port="id">id</td><td><i>int</i></td></tr>
+    </table>>];
+  post [label=<<table><tr><td port="author">author</td></tr></table>>];
+  post:author -> user:id;
+}

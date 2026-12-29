@@ -1,0 +1,17 @@
+@startuml
+title Placing an order
+actor Customer
+participant "Web shop" as Shop
+database Stock
+Customer -> Shop ++ : submit(cart)
+Shop -> Stock : reserve
+alt enough items
+  Stock --> Shop : reserved
+  Shop --> Customer : confirmation
+else sold out
+  Stock --> Shop : missing
+  Shop --> Customer : apology
+end
+note right of Shop : keeps the cart\nfor a day
+deactivate Shop
+@enduml

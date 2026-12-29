@@ -1,0 +1,38 @@
+# Publishes the web version to npm by trusted publishing: npm trusts this file of this repository, so there is no token.
+# It has to be set up once at npmjs.com, in the settings of the package, under "Trusted publisher".
+# Runs for a tag such as v0.1.0, or by hand with such a tag chosen.
+name: Publish to npm
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag names the version of the package
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./crates/diagram-web/package.json").version')"
+      - name: Trusted publishing needs npm 11.5.1 or newer
+        run: npm install --global --ignore-scripts npm@^11.5.1
+      - name: Get wasm-opt, which makes the modules smaller
+        run: |
+          npm install --prefix "$RUNNER_TEMP/binaryen" --ignore-scripts binaryen@134.0.0
+          echo "WASM_OPT=$RUNNER_TEMP/binaryen/node_modules/.bin/wasm-opt" >> "$GITHUB_ENV"
+      - run: rustup toolchain install 1.99.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.99.0
+      - run: crates/diagram-web/build.sh
+      - run: node --test crates/diagram-web/smoke.test.mjs
+      - run: npm publish ./crates/diagram-web/npm --provenance --access public

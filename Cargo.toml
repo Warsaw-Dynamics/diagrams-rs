@@ -1,0 +1,25 @@
+[workspace]
+members = ["crates/*", "tools/corpus", "tools/layout-oracle"]
+# has dependencies of its own that nobody needs to build or use the crates
+exclude = ["tools/plantuml-grammar-gen"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+repository = "https://github.com/Warsaw-Dynamics/diagrams-rs"
+publish = false
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# the WASM module: small rather than fast
+[profile.web]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

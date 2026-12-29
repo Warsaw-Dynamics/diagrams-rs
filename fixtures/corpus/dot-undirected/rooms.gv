@@ -1,0 +1,5 @@
+graph rooms {
+  hall [shape=diamond];
+  hall -- kitchen -- pantry;
+  hall -- {bedroom study} [penwidth=2];
+}

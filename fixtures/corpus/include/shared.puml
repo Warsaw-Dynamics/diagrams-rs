@@ -1,0 +1,4 @@
+@startuml
+!include parts/people.iuml
+Ann -> Bert : hello
+@enduml

@@ -1,0 +1,56 @@
+use crate::chen::{lexer::Token, syntax::{Declaration, Flow, Kind, Name, Relation, Statement, Target, Tie}};
+
+grammar<'i>(input: &'i str);
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "flow" => Token::Flow(<Flow>),
+        "kind" => Token::Kind(<Kind>),
+        "as" => Token::As,
+        "word" => Token::Word(<&'i str>),
+        "quoted" => Token::Quoted(<&'i str>),
+        "stereotypes" => Token::Stereotypes(<&'i str>),
+        "color" => Token::Color(<&'i str>),
+        "tie" => Token::Tie(<Tie<'i>>),
+        "{" => Token::Open,
+        "}" => Token::Close,
+        "," => Token::Comma,
+    }
+}
+
+pub Statement: Statement<'i> = {
+    <"flow"> => Statement::Flow(<>),
+    <kind: "kind"> <name: Name> <stereotypes: "stereotypes"?> <color: "color"?> "{" => {
+        Statement::Open(Declaration { kind, name, stereotypes, color })
+    },
+    <Attribute> "{" => Statement::Open(<>),
+    <Attribute> => Statement::Attribute(<>),
+    <from: "word"> <tie: "tie"> <to: Target> <color: "color"?> => {
+        Statement::Relation(Relation { from, tie, to, color })
+    },
+    "}" => Statement::Close,
+};
+
+Attribute: Declaration<'i> = <name: Name> <stereotypes: "stereotypes"?> <color: "color"?> => {
+    Declaration { kind: Kind::Attribute, name, stereotypes, color }
+};
+
+Name: Name<'i> = <display: ("quoted" "as")?> <start: @L> Words <end: @R> => Name {
+    code: &input[start..end],
+    display: display.map(|(display, _)| display),
+};
+
+Words: () = {
+    "word" => (),
+    Words "word" => (),
+};
+
+Target: Target<'i> = {
+    <"word"> => Target::One(<>),
+    <symbol: "word"> "{" <first: "word"> <rest: ("," <"word">)*> "}" => {
+        Target::Several(symbol, [first].into_iter().chain(rest).collect())
+    },
+};

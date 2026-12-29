@@ -1,0 +1,1 @@
+digraph { a [label="start"]; a -> b [label="x"]; a -> c; b -> c }

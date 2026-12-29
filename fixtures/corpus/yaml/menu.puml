@@ -1,0 +1,8 @@
+@startyaml
+menu: lunch
+dishes:
+  - soup
+  - name: pie
+    price: 12
+open: true
+@endyaml

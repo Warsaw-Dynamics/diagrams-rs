@@ -1,0 +1,2 @@
+# Preserve generator-owned bytes, including its empty-feature header's trailing space.
+crates/diagram-plantuml/src/generated/** -text whitespace=-blank-at-eol

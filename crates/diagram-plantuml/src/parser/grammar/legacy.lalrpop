@@ -1,0 +1,71 @@
+// One line of an activity diagram in the old syntax: (*) --> "First" as a1
+use crate::{graphs::Side, parser::{error::ParseFailure, legacy::{lexer::Token, syntax::{Arrow, Look, Place, Step, Subject, Target}}}};
+grammar;
+
+pub Statement: Step = {
+    <from:Target?> <arrow:Shaft> <to:Target> => Step::Link{from,arrow,to},
+    <from:Target?> <arrow:Shaft?> "if" <test:"quoted"> Code? "then"? => Step::If{from,arrow,test},
+    "else" => Step::Else,
+    "endif" => Step::EndIf,
+    "partition" <name:Name> <looks:Look*> "{"? => Step::Open{name,looks},
+    "close" => Step::Close,
+    "note" <subject:Subject> <looks:Look*> <text:"text"?> => Step::Note{subject,looks,text},
+    "note" <text:"quoted"> "as" "name" <looks:Look*> => Step::Note{subject:Subject::Nothing,looks,text:Some(text)},
+};
+Subject: Subject = {
+    <"side"> => Subject::Last(<>),
+    <side:"side"> "of" <place:Place> => Subject::Of(side,place),
+    "on link" => Subject::Link,
+    "as" "name" => Subject::Nothing,
+};
+Shaft: Arrow = {
+    <arrow:"arrow"> <label:"label"?> => Arrow{label,..arrow},
+};
+Target: Target = {
+    <place:Place> <looks:Look*> => Target{place,partition:None,looks},
+    <place:Place> <before:Look*> <partition:In> <after:Look*> => Target{place,partition:Some(partition),looks:[before,after].concat()},
+};
+In: String = "in" <Name>;
+Name: String = { <"quoted">, <"name"> };
+Code: String = "as" <"name">;
+Place: Place = {
+    <"round"> => Place::Round(<>),
+    <"bar"> => Place::Bar(<>),
+    <title:"quoted"> <code:Code?> => Place::Activity{code:code.unwrap_or_else(|| title.clone()),title},
+    <code:"name"> => Place::Activity{title:code.clone(),code},
+};
+Look: Look = {
+    "color" => Look::Color(<>),
+    "stereotype" => Look::Stereotype(<>),
+    "link" => Look::Link(<>),
+};
+
+extern {
+ type Location=usize;
+ type Error=ParseFailure;
+ enum Token {
+ "round"=>Token::Round(<String>),
+ "bar"=>Token::Bar(<String>),
+ "quoted"=>Token::Quoted(<String>),
+ "name"=>Token::Name(<String>),
+ "arrow"=>Token::Arrow(<Arrow>),
+ "label"=>Token::Label(<String>),
+ "text"=>Token::Text(<String>),
+ "color"=>Token::Color(<String>),
+ "stereotype"=>Token::Stereotype(<String>),
+ "link"=>Token::Link(<String>),
+ "side"=>Token::Side(<Side>),
+ "as"=>Token::As,
+ "in"=>Token::In,
+ "of"=>Token::Of,
+ "on link"=>Token::OnLink,
+ "if"=>Token::If,
+ "then"=>Token::Then,
+ "else"=>Token::Else,
+ "endif"=>Token::EndIf,
+ "partition"=>Token::Partition,
+ "{"=>Token::Brace,
+ "close"=>Token::Close,
+ "note"=>Token::Note,
+ }
+}

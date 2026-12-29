@@ -1,0 +1,32 @@
+' Black on white; written for this project.
+<style>
+root {
+  BackgroundColor white
+  LineColor black
+  LineThickness 1
+  Margin 5
+  FontColor black
+  HyperLinkColor blue
+  Shadowing 0
+  Margin 5
+}
+document {
+  title, header, footer, caption {
+    LineThickness 0
+  }
+  title {
+    FontSize 22
+  }
+}
+node {
+  MaximumWidth 300
+}
+participant {
+  Margin 5 10
+  Padding 5
+}
+activityBar {
+  BackgroundColor black
+}
+</style>
+skinparam CircledCharacterRadius 9

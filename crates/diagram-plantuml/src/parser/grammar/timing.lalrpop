@@ -1,0 +1,157 @@
+use crate::{kit::line::Link, timing::{lexer::Token, syntax::*}};
+use lalrpop_util::ParseError;
+grammar<'i>;
+
+pub Command: Command<'i> = {
+    <player:Player> => Command::Declare(player),
+    <stamp:"at"> <mark:("as" <"mark">)?> => Command::Go(stamp, mark),
+    "turn" => Command::Turn(<>),
+    <player:"name"> "is" <state:State> => Command::Set(player, state),
+    <player:"name"> "is" <size:Size> Pixels "height" => Command::Height(player, size),
+    <stamp:"stamp"> "is" <state:State> => Command::SetAt(stamp, state),
+    <player:"name"> "has" <first:"name"> <more:("," <"name">)*> =>
+        Command::Order(player, [first].into_iter().chain(more).collect()),
+    <player:"name"> "has" <label:"quoted"> "as" <state:"name"> => Command::Label { player, label, state },
+    <from:Place> <link:"arrow"> <to:Place> <text:"text"?> => Command::Message { from, to, link, text },
+    <player:"name"?> <from:"at"> <link:"span"> <to:"at"> <text:"text"?> =>
+        Command::Constrain { player, from, to, link, text },
+    <player:"name"> "ticks" Every <count:Size> => Command::Ticks(player, count),
+    "highlight" <from:"stamp"> "to" <to:"stamp"> <color:"color"?> <text:"text"?> =>
+        Command::Highlight { from, to, color, text },
+    "hide" TimeAxis => Command::Axis(Axis::Hidden),
+    "manual" TimeAxis => Command::Axis(Axis::Manual),
+    "mode" "compact" => Command::Compact,
+    "scale" <count:"name"> <unit:"name"?> "as" <size:Size> Pixels =>? {
+        let time = read_scale(count, unit.unwrap_or_default()).map_err(|error| ParseError::User { error })?;
+        Ok(Command::Scale(time, size))
+    },
+    "use" "date" "format" <"quoted"> => Command::DateFormat(<>),
+    "note" <edge:Edge> "of" <player:"name"> <stereotype:"stereotype"?> <text:"text"> =>
+        Command::Note { edge, player, stereotype, text },
+};
+
+Place: (&'i str, Option<Stamp<'i>>) = <"name"> <"at"?>;
+
+Player: Player<'i> = {
+    <spacing:Spacing> <kind:Line> <name:Name> <color:"color"?> => Player { kind, spacing, name, color },
+    <spacing:Spacing> "analog" <title:"quoted"> <first:"stereotype"?> <bounds:Bounds?> "as" <code:"name"> <second:"stereotype"?> =>
+        Player {
+            kind: Kind::Analog(bounds),
+            spacing,
+            name: Name { code, title: Some(title), stereotype: first.or(second) },
+            color: None,
+        },
+    <spacing:Spacing> "clock" <name:Name> "with" <parts:RhythmPart+> <stereotype:"stereotype"?> =>? {
+        let rhythm = read_rhythm(&parts).map_err(|error| ParseError::User { error })?;
+        let name = Name { stereotype: stereotype.or(name.stereotype), ..name };
+        Ok(Player { kind: Kind::Clock(rhythm), spacing, name, color: None })
+    },
+};
+
+Spacing: Spacing = {
+    "compact" => Spacing::Compact,
+    () => Spacing::Normal,
+};
+
+Line: Kind<'i> = {
+    "robust" => Kind::Robust,
+    "concise" => Kind::Concise,
+    "rectangle" => Kind::Rectangle,
+    "binary" => Kind::Binary,
+};
+
+Name: Name<'i> = {
+    <code:"name"> <stereotype:"stereotype"?> => Name { code, title: None, stereotype },
+    <title:"quoted"> <first:"stereotype"?> "as" <code:"name"> <second:"stereotype"?> =>
+        Name { code, title: Some(title), stereotype: first.or(second) },
+};
+
+Bounds: (&'i str, &'i str) = {
+    "between" <"name"> "and" <"name">,
+    "from" <"name"> "to" <"name">,
+};
+
+RhythmPart: (&'static str, &'i str) = {
+    "period" <text:"name"> => ("period", text),
+    "pulse" <text:"name"> => ("pulse", text),
+    "offset" <text:"name"> => ("offset", text),
+};
+
+State: State<'i> = {
+    <name:StateName> <color:"color"?> <comment:"text"?> => State { name, other: None, color, comment },
+    <pair:"pair"> <color:"color"?> <comment:"text"?> => State { name: pair.0, other: Some(pair.1), color, comment },
+};
+
+StateName: &'i str = { "name", "quoted" };
+
+Size: i32 = <text:"name"> =>? read_size(text).map_err(|error| ParseError::User { error });
+
+Pixels: () = { "pixel" => (), "pixels" => () };
+Every: () = { "every" => (), "num" "on" "multiple" => () };
+TimeAxis: () = { "time" "axis" => (), "timeaxis" => () };
+
+Edge: Edge = {
+    "top" => Edge::Top,
+    "bottom" => Edge::Bottom,
+};
+
+extern {
+    type Location = usize;
+    type Error = String;
+    enum Token<'i> {
+        "name" => Token::Name(<&'i str>),
+        "quoted" => Token::Quoted(<&'i str>),
+        "stamp" => Token::Stamp(<Stamp<'i>>),
+        "at" => Token::At(<Stamp<'i>>),
+        "turn" => Token::Turn(<&'i str>),
+        "mark" => Token::Mark(<&'i str>),
+        "stereotype" => Token::Stereotype(<&'i str>),
+        "color" => Token::Color(<&'i str>),
+        "pair" => Token::Pair(<&'i str>, <&'i str>),
+        "," => Token::Comma,
+        "arrow" => Token::Arrow(<Link<'i>>),
+        "span" => Token::Span(<Link<'i>>),
+        "text" => Token::Text(<&'i str>),
+        "analog" => Token::Word("analog"),
+        "and" => Token::Word("and"),
+        "as" => Token::Word("as"),
+        "axis" => Token::Word("axis"),
+        "between" => Token::Word("between"),
+        "binary" => Token::Word("binary"),
+        "bottom" => Token::Word("bottom"),
+        "clock" => Token::Word("clock"),
+        "compact" => Token::Word("compact"),
+        "concise" => Token::Word("concise"),
+        "date" => Token::Word("date"),
+        "every" => Token::Word("every"),
+        "format" => Token::Word("format"),
+        "from" => Token::Word("from"),
+        "has" => Token::Word("has"),
+        "height" => Token::Word("height"),
+        "hide" => Token::Word("hide"),
+        "highlight" => Token::Word("highlight"),
+        "is" => Token::Word("is"),
+        "manual" => Token::Word("manual"),
+        "mode" => Token::Word("mode"),
+        "multiple" => Token::Word("multiple"),
+        "note" => Token::Word("note"),
+        "num" => Token::Word("num"),
+        "of" => Token::Word("of"),
+        "offset" => Token::Word("offset"),
+        "on" => Token::Word("on"),
+        "period" => Token::Word("period"),
+        "pixel" => Token::Word("pixel"),
+        "pixels" => Token::Word("pixels"),
+        "pulse" => Token::Word("pulse"),
+        "rectangle" => Token::Word("rectangle"),
+        "robust" => Token::Word("robust"),
+        "scale" => Token::Word("scale"),
+        "ticks" => Token::Word("ticks"),
+        "time" => Token::Word("time"),
+        "timeaxis" => Token::Word("timeaxis"),
+        "to" => Token::Word("to"),
+        "top" => Token::Word("top"),
+        "use" => Token::Word("use"),
+        "with" => Token::Word("with"),
+    }
+}

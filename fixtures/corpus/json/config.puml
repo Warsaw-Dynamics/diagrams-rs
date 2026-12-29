@@ -1,0 +1,8 @@
+@startjson
+#highlight "server" / "port"
+{
+  "name": "demo",
+  "server": {"host": "localhost", "port": 8080},
+  "tags": ["a", "b", null, true]
+}
+@endjson

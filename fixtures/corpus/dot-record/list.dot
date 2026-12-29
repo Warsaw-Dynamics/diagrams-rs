@@ -1,0 +1,6 @@
+digraph list {
+  node [shape=record];
+  head [label="<value> 1|{next|<next>}"];
+  tail [label="<value> 2|{next|<next> end}"];
+  head:next -> tail:value:w;
+}

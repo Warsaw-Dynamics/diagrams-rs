@@ -1,0 +1,41 @@
+use crate::network::{lexer::Token, syntax::{Attribute, Key, Statement}};
+
+grammar<'i>;
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "nwdiag" => Token::Nwdiag,
+        "network" => Token::Network,
+        "group" => Token::Group,
+        "key" => Token::Key(<Key>),
+        "name" => Token::Name(<&'i str>),
+        "value" => Token::Value(<&'i str>),
+        "=" => Token::Equals,
+        "," => Token::Comma,
+        "--" => Token::Peer,
+        "{" => Token::Open,
+        "}" => Token::Close,
+        "[" => Token::OpenBracket,
+        "]" => Token::CloseBracket,
+    }
+}
+
+pub Statement: Statement<'i> = {
+    "nwdiag" "{"? => Statement::Diagram,
+    "{" => Statement::Diagram,
+    "network" <"name"?> "{" => Statement::Network(<>),
+    "group" <"name"?> "{" => Statement::Group(<>),
+    "}" => Statement::Close,
+    <Attribute> => Statement::Property(<>),
+    <name: "name"> <attributes: Attributes?> => Statement::Server(name, attributes.unwrap_or_default()),
+    <first: "name"> <rest: ("--" <"name">)+> => {
+        Statement::Peers([first].into_iter().chain(rest).collect())
+    },
+};
+
+Attributes: Vec<Attribute<'i>> = "[" ","* <(<Attribute> ","*)*> "]" => <>;
+
+Attribute: Attribute<'i> = <"key"> "=" <"value"> => (<>);

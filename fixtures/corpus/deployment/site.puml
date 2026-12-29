@@ -1,0 +1,16 @@
+@startuml
+cloud Internet
+node "Front server" {
+  artifact proxy.conf
+  component Proxy
+}
+node Backend {
+  frame Services {
+    agent Worker
+  }
+  storage Disk
+}
+Internet --> Proxy : https
+Proxy --> Worker
+Worker ..> Disk
+@enduml

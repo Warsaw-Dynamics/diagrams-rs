@@ -1,0 +1,229 @@
+use crate::{gantt::{lexer::Token, syntax::*, time::{Day, Moment, Weekday}}, kit::line::read_link};
+grammar<'i>;
+
+pub Command: Command<'i> = {
+    "project" "starts" Filler* <When> => Command::ProjectStarts(<>),
+    "today" "is" <When> => Command::TodayIs(<>),
+    "today" "is" "colored" "in" <colors:Colors> => Command::TodayColored(None, colors.0),
+    "today" "is" <when:When> "and" "is" "colored" "in" <colors:Colors> => Command::TodayColored(Some(when), colors.0),
+    <subject:TaskSubject> <phrases:Joined<Phrase>> => Command::Task(subject, phrases),
+    <subject:ResourceSubject> <phrases:Joined<ResourcePhrase>> => Command::Resource(subject, phrases),
+    <days:SubjectDays> <phrases:Joined<DayPhrase>> => Command::Days(days, phrases),
+    <day:"weekday"> <phrases:Joined<DayPhrase>> => Command::Weekday(day, phrases),
+    <text:"separator text"> => Command::Separator(Some(text).filter(|text| !text.is_empty())),
+    "separator" "just" <reference:Reference> => Command::VerticalSeparator(Side::Before, Place::By(reference)),
+    "separator" "just" <side:Side> <when:When> => Command::VerticalSeparator(side, Place::At(when)),
+    "separator" "just" "at" <when:When> => Command::VerticalSeparator(Side::Before, Place::At(when)),
+    "from" <start:"clock"> "to" <end:"clock"> "is" "working" "hour" => Command::WorkingHours(start, end),
+    "print" "between" <start:When> "and" <end:When> => Command::Print(start, end),
+    "printscale" <scale:PrintScale> <label:("with" <WeekLabel>)?> <zoom:("zoom" <"number">)?> => Command::Scale(<>),
+    "week" StartVerb Loose* <day:"weekday"> Loose* <count:"number"> Loose* => Command::WeekStarts(day, count as i32),
+    "language" <"other"> => Command::Language(<>),
+    "language" "is" => Command::Language("en"),
+    "task" "default" "completion" "to" <count:"number"> => Command::DefaultCompletion(count),
+    "task" "completion" "default" "to" <count:"number"> => Command::DefaultCompletion(count),
+    <from:"task name"> <style:"arrow"> <to:"task name"> => Command::Arrow(from, read_link(style), to),
+    <from:"other"> <style:"arrow"> <to:"other"> => Command::Arrow(from, read_link(style), to),
+    <task:"task name"> <color:"color"> <line:("/" <ColorName>)?> => Command::Color(task, (color, line)),
+    "group" <"task name"> => Command::GroupStart(<>),
+    "end" "group" => Command::GroupEnd,
+    "endgroup" => Command::GroupEnd,
+    "label" "on" <column:LabelColumn> "column" ("and" LabelSide "aligned")? => Command::LabelColumn(column),
+};
+
+Joined<T>: Vec<T> = {
+    <first:T> => vec![first],
+    <mut all:Joined<T>> "and" <next:T> => { all.push(next); all },
+};
+
+TaskSubject: Subject<'i> = {
+    "it" => Subject::It,
+    <order:"then"?> <name:"task name"> <stereotype:"stereotype"?> <alias:("as" <"task name">)?> <resources:("on" <"resource"+>)?> =>
+        Subject::Task(TaskHead {
+            order: order.map_or(Order::Free, |_| Order::Then),
+            name,
+            stereotype,
+            alias,
+            resources: resources.unwrap_or_default(),
+        }),
+};
+
+LabelColumn: &'static str = { "first" => "first", "last" => "last" };
+LabelSide: () = { "left", "right" };
+Filler: () = { "the", "on", "at", "for", "from" };
+StartVerb: () = { "start", "starts" };
+Loose: () = { "other", "on", "and", "plus", "at", "the", "must", "have", "least", "day", "first", "last", "column", "left", "right", "aligned", "with", "in", "week" };
+
+Phrase: Phrase<'i> = {
+    "lasts" Filler* <Span> => Phrase::Lasts(<>),
+    "starts" Filler* <when:When> => Phrase::Starts(Place::At(when), Link::default()),
+    "starts" Filler* <reference:PlainReference> <link:("with" <Link>)?> => Phrase::Starts(Place::By(reference), link.unwrap_or_default()),
+    "ends" Filler* <when:When> => Phrase::Ends(Place::At(when)),
+    "ends" Filler* <reference:PlainReference> => Phrase::Ends(Place::By(reference)),
+    "happens" Filler* <when:When> => Phrase::Happens(Place::At(when)),
+    "happens" Filler* <reference:PlainReference> => Phrase::Happens(Place::By(reference)),
+    "occurs" "from" <from:"task name"> "to" <to:"task name"> => Phrase::Occurs(from, to),
+    "is" "colored" "in" <Colors> => Phrase::Colored(<>),
+    "is" "colored" "for" "completion" "from" <none:Colors> "to" <full:Colors> => Phrase::ColoredByCompletion(none, full),
+    "is" <"number"> "completed" => Phrase::Completed(<>),
+    "is" "deleted" => Phrase::Deleted,
+    "is" "displayed" <"rest"> => Phrase::DisplayedAs(<>),
+    "pauses" Filler* <When> => Phrase::Pauses(Days::One(<>)),
+    "pauses" Filler* <from:When> "to" "the"? <to:When> => Phrase::Pauses(Days::Range(from, to)),
+    "pauses" Filler* <from:When> "to" <to:PlainReference> => Phrase::PausesUntil(from, to),
+    "pauses" Filler* <"weekday"> => Phrase::PausesOn(<>),
+    "displays" "on" "same" "row" "as" <"task name"> => Phrase::SameRowAs(<>),
+    "links" "to" <"url"> => Phrase::LinksTo(<>),
+};
+
+When: When = {
+    <"day date"> => When::Day(<>),
+    <"moment"> => When::Moment(<>),
+    <r:"relative"> => match r { ('d', count) => When::FromStart(count), ('t', count) => When::FromToday(count), (_, count) => When::FromEnd(count) },
+    <count:"number"> "day" "after the" "start" => When::FromStart(count as i32),
+};
+
+// `at`, `after` or `with` a task's start or end.
+PlainReference: Reference<'i> = {
+    <reference:Edge> => Reference { offset: Offset::NONE, ..reference },
+    "after" <reference:Edge> => reference,
+    "with" <reference:Edge> => reference,
+    <offset:Offset> <reference:Edge> => Reference { offset, ..reference },
+};
+Reference: Reference<'i> = {
+    PlainReference,
+    "at" <PlainReference>,
+};
+Edge: Reference<'i> = {
+    <task:"task name"> "'s" "start" => Reference { task, edge: Edge::Start, offset: Offset::NONE },
+    <task:"task name"> "'s" "end" => Reference { task, edge: Edge::End, offset: Offset::NONE },
+};
+Offset: Offset = {
+    <first:Part> <second:("plus" <Part>)?> <side:Side> => {
+        let second = second.unwrap_or((Span::default(), Counting::EveryDay));
+        let counting = if first.1 == Counting::WorkingDays { first.1 } else { second.1 };
+        Offset { span: first.0.and(second.0), side, counting }
+    },
+};
+Part: (Span, Counting) = {
+    <count:"number"> <unit:Unit> => (Span::of(count, unit), Counting::EveryDay),
+    <count:"number"> "working" <unit:Unit> => (Span::of(count, unit), Counting::WorkingDays),
+};
+Side: Side = { "before" => Side::Before, "after" => Side::After };
+
+Span: Span = {
+    <count:"number"> <unit:Unit> => Span::of(count, unit),
+    <all:Span> <count:"number"> <unit:Unit> => all.and(Span::of(count, unit)),
+    <all:Span> "plus" <count:"number"> <unit:Unit> => all.and(Span::of(count, unit)),
+};
+Unit: Unit = {
+    "second" => Unit::Second,
+    "minute" => Unit::Minute,
+    "hour" => Unit::Hour,
+    "day" => Unit::Day,
+    "week" => Unit::Week,
+    "month" => Unit::Month,
+};
+
+ColorName: &'i str = { "color", "other" };
+Colors: Colors<'i> = {
+    <fill:ColorName> => (fill, None),
+    <fill:ColorName> "/" <line:ColorName> => (fill, Some(line)),
+};
+Link: Link<'i> = {
+    <line:LineLook?> <color:ColorName> "link" => Link { color: Some(color), line },
+    <color:ColorName> <line:LineLook> "link" => Link { color: Some(color), line: Some(line) },
+    <line:LineLook> "link" => Link { color: None, line: Some(line) },
+};
+LineLook: LineLook = {
+    "bold" => LineLook::Bold,
+    "dashed" => LineLook::Dashed,
+    "dotted" => LineLook::Dotted,
+};
+
+ResourceSubject: Option<&'i str> = { "they" => None, <"resource"> => Some(<>) };
+ResourcePhrase: ResourcePhrase<'i> = {
+    "works" "on" <"task name"> => ResourcePhrase::WorksOn(<>),
+    "is" "off" "before" "the"? <When> => ResourcePhrase::OffBefore(<>),
+    "is" "off" "after" "the"? <When> => ResourcePhrase::OffAfter(<>),
+    "is" "off" Filler* <PeriodDays> => ResourcePhrase::Off(<>),
+    "is" "off" Filler* <"weekday"> => ResourcePhrase::OffOn(<>),
+    "is" "on" Filler* <PeriodDays> => ResourcePhrase::On(<>),
+};
+PeriodDays: Days = {
+    <When> => Days::One(<>),
+    <from:When> "to" "the"? <to:When> => Days::Range(from, to),
+};
+
+SubjectWhen: When = {
+    <"day date"> => When::Day(<>),
+    <"moment"> => When::Moment(<>),
+    <r:"relative"> => match r { ('d', count) => When::FromStart(count), ('t', count) => When::FromToday(count), (_, count) => When::FromEnd(count) },
+};
+SubjectDays: Days = {
+    <SubjectWhen> => Days::One(<>),
+    <from:SubjectWhen> "to" "the"? <to:SubjectWhen> => Days::Range(from, to),
+    <from:SubjectWhen> "plus" <count:"number"> "day" => Days::Following(from, count as i32),
+    "then" <count:"number"> "day" => Days::Then(count as i32),
+};
+DayPhrase: DayPhrase<'i> = {
+    "is" "opened" <task:("for" <"task name">)?> => DayPhrase::Opened(Opening::Open, task),
+    "is" "closed" <task:("for" <"task name">)?> => DayPhrase::Opened(Opening::Closed, task),
+    "is" "colored" "in"? <colors:Colors> => DayPhrase::Colored(colors.0),
+    "is" "named" <"task name"> => DayPhrase::Named(<>),
+};
+
+PrintScale: PrintScale = {
+    "daily" => PrintScale::Daily,
+    "weekly" => PrintScale::Weekly,
+    "monthly" => PrintScale::Monthly,
+    "quarterly" => PrintScale::Quarterly,
+    "yearly" => PrintScale::Yearly,
+};
+WeekLabel: WeekLabel = {
+    "calendar" "date" => WeekLabel::DayOfMonth,
+    "week" "numbering" "from" <count:"number"> => WeekLabel::From(count as i32),
+};
+
+extern {
+    type Location = usize;
+    type Error = String;
+    enum Token<'i> {
+        "after" => Token::Word("after"), "plus" => Token::Word("plus"), "after the" => Token::Word("after the"), "aligned" => Token::Word("aligned"), "and" => Token::Word("and"),
+        "as" => Token::Word("as"), "at" => Token::Word("at"), "before" => Token::Word("before"),
+        "between" => Token::Word("between"), "bold" => Token::Word("bold"), "calendar" => Token::Word("calendar"),
+        "closed" => Token::Word("closed"), "colored" => Token::Word("colored"), "column" => Token::Word("column"),
+        "completed" => Token::Word("completed"), "completion" => Token::Word("completion"),
+        "daily" => Token::Word("daily"), "dashed" => Token::Word("dashed"), "date" => Token::Word("date"),
+        "day" => Token::Word("day"), "default" => Token::Word("default"), "deleted" => Token::Word("deleted"),
+        "displayed" => Token::Word("displayed"), "displays" => Token::Word("displays"),
+        "dotted" => Token::Word("dotted"), "end" => Token::Word("end"), "ends" => Token::Word("ends"),
+        "endgroup" => Token::Word("endgroup"), "first" => Token::Word("first"), "for" => Token::Word("for"),
+        "from" => Token::Word("from"), "group" => Token::Word("group"), "happens" => Token::Word("happens"),
+        "have" => Token::Word("have"), "hour" => Token::Word("hour"), "in" => Token::Word("in"),
+        "is" => Token::Word("is"), "it" => Token::Word("it"), "just" => Token::Word("just"),
+        "label" => Token::Word("label"), "language" => Token::Word("language"), "last" => Token::Word("last"),
+        "lasts" => Token::Word("lasts"), "least" => Token::Word("least"), "left" => Token::Word("left"),
+        "link" => Token::Word("link"), "links" => Token::Word("links"), "minute" => Token::Word("minute"),
+        "month" => Token::Word("month"), "monthly" => Token::Word("monthly"), "must" => Token::Word("must"),
+        "named" => Token::Word("named"), "numbering" => Token::Word("numbering"), "occurs" => Token::Word("occurs"),
+        "off" => Token::Word("off"), "on" => Token::Word("on"), "opened" => Token::Word("opened"),
+        "pauses" => Token::Word("pauses"), "print" => Token::Word("print"),
+        "printscale" => Token::Word("printscale"), "project" => Token::Word("project"),
+        "quarterly" => Token::Word("quarterly"), "right" => Token::Word("right"), "row" => Token::Word("row"),
+        "same" => Token::Word("same"), "second" => Token::Word("second"), "separator" => Token::Word("separator"),
+        "start" => Token::Word("start"), "starts" => Token::Word("starts"), "task" => Token::Word("task"),
+        "the" => Token::Word("the"), "then" => Token::Word("then"), "they" => Token::Word("they"),
+        "to" => Token::Word("to"), "today" => Token::Word("today"), "week" => Token::Word("week"),
+        "weekly" => Token::Word("weekly"), "with" => Token::Word("with"), "working" => Token::Word("working"),
+        "works" => Token::Word("works"), "yearly" => Token::Word("yearly"), "zoom" => Token::Word("zoom"),
+        "other" => Token::Other(<&'i str>), "number" => Token::Number(<f64>), "day date" => Token::Day(<Day>),
+        "moment" => Token::Moment(<Moment>), "clock" => Token::Clock(<i32>),
+        "relative" => Token::Relative(<char>, <i32>), "weekday" => Token::Weekday(<Weekday>),
+        "task name" => Token::Task(<&'i str>), "resource" => Token::Resource(<&'i str>),
+        "stereotype" => Token::Stereotype(<&'i str>), "url" => Token::Url(<&'i str>),
+        "arrow" => Token::Arrow(<&'i str>), "color" => Token::Color(<&'i str>),
+        "separator text" => Token::Separator(<&'i str>), "rest" => Token::Rest(<&'i str>),
+        "/" => Token::Slash, "'s" => Token::Possessive,
+    }
+}

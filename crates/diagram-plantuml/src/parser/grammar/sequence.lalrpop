@@ -1,0 +1,137 @@
+// One line of a sequence diagram. The lexer decides which words are keywords.
+grammar;
+use crate::{parser::{error::ParseFailure, sequence::{lexer::Token, syntax::*}}, sequence::model::{Kind, NoteShape}};
+pub Line: Statement = {
+    <parallel:"&"?> <mut early:Extra*> <from:End> <a:Extra*> <arrow:"arrow"> <b:Extra*> <to:End> <others:("&" <Name>)*> <rest:Tail*> <text:"text"?> => {
+        let (shorthands,extras)=split_tail(rest);
+        let is_anchored=a.iter().chain(&extras).any(|extra|matches!(extra,Extra::Anchor(_)));
+        early.extend(b);early.extend(a.into_iter().chain(extras).filter(|extra|!matches!(extra,Extra::Anchor(_))));
+        Statement::Message(Box::new(MessageText{parallel:parallel.is_some(),from,arrow,to,others,shorthands,is_anchored,extras:early.into(),text:text.unwrap_or_default()}))
+    },
+    <creates:"create"?> <kind:"kind"> <name:Name> <extras:Extra*> <opens:"open"?> => Statement::Declare{creates:creates.is_some(),kind:Some(kind),name,extras:extras.into(),opens:opens.is_some()},
+    <joining:Together?> <shape:"note"> <mut first:Extra*> <place:Place> <extras:Extra*> <text:"text"?> => {
+        first.extend(extras);
+        Statement::Note(NoteText{joining:joining.unwrap_or(Joining::Apart),shape,place,extras:first.into(),text})
+    },
+    "ref" <mut first:Extra*> "over" <names:Names> <extras:Extra*> <text:"text"?> => {
+        first.extend(extras);
+        Statement::Reference{names,extras:first.into(),text}
+    },
+    <parallel:"&"?> <word:"group"> <colors:"color"*> <text:"rest"?> => Statement::Group{parallel:parallel.is_some(),word,colors,text:text.unwrap_or_default()},
+    <word:"life"> <name:Name> <extras:Extra*> => Statement::Life(word,name,extras.into()),
+    <"life"> => Statement::LifeOfLast(<>),
+    "create" <name:Name> <extras:Extra*> => Statement::Life(LifeWord::Create,name,extras.into()),
+    "return" <extras:Extra*> <text:"rest"?> => Statement::Return(extras.into(),text.unwrap_or_default()),
+    "autonumber" <Numbering> => Statement::Number(<>),
+    "autoactivate" <"switch"> => Statement::AutoActivate(<>),
+    "divider" => Statement::Divider(<>),
+    "delay" => Statement::Delay(<>),
+    "space" => Statement::Space(<>),
+    "newpage" <"rest"?> => Statement::Page(<>.unwrap_or_default()),
+    "ignore newpage" => Statement::IgnorePages,
+    "box" <title:Title?> <extras:Extra*> => Statement::Box{title:title.unwrap_or_default(),extras:extras.into()},
+    "end box" => Statement::EndBox,
+    "footbox" <"switch"> => Statement::Footbox(<>),
+    "unlinked" <"switch"> => Statement::HideUnlinked(<>),
+    <from:"anchor"> "arrow" <to:"anchor"> <text:"text"?> => Statement::Span{from,to,text:text.unwrap_or_default()},
+    "url" <name:Name> "is" <link:"link"> => Statement::Link(name,link),
+    "nothing" => Statement::Nothing,
+};
+Together: Joining = { "&" => Joining::Beside, "/" => Joining::Merged, "&" "/" => Joining::Merged };
+Name: Name = {
+    <"word"> => Name::plain(<>),
+    <"quoted"> => Name::plain(<>),
+    <label:"quoted"> "as" <code:Code> => Name::shown(code,label),
+    <label:"word"> "as" <code:"word"> => Name::shown(code,label),
+    <code:"word"> "as" <label:"quoted"> => Name::shown(code,label),
+};
+Code: String = { "word", "quoted" };
+Names: Vec<Name> = {
+    <Name> => vec![<>],
+    <mut names:Names> "," <name:Name> => { names.push(name); names },
+};
+Title: String = { "quoted", "rest" };
+End: EndText = {
+    Name => EndText::Name(<>),
+    "[" => EndText::Left,
+    "]" => EndText::Right,
+    "?" => EndText::Near,
+};
+Place: PlaceText = {
+    <side:"side"> "of"? <name:Name?> => PlaceText::Side(side,name),
+    "over" <Names> => PlaceText::Over(<>),
+    "across" => PlaceText::Across,
+};
+Extra: Extra = {
+    "stereotype" => Extra::Stereotype(<>),
+    "color" => Extra::Color(<>),
+    "link" => Extra::Link(<>),
+    "anchor" => Extra::Anchor(<>),
+    "order" => Extra::Order(<>),
+};
+Tail: Result<Shorthand,Extra> = {
+    "shorthand" => Ok(<>),
+    Extra => Err(<>),
+};
+Numbering: Numbering = {
+    <start:"number"?> <format:"quoted"?> => Numbering::Start{start,step:None,format},
+    <start:"number"> <step:"number"> <format:"quoted"?> => Numbering::Start{start:Some(start),step:step.parse().ok(),format},
+    "stop" => Numbering::Stop,
+    "resume" <step:"number"?> <format:"quoted"?> => Numbering::Resume{step:step.and_then(|step|step.parse().ok()),format},
+    "inc" <part:"word"?> => Numbering::Raise(part.and_then(|part|part.chars().next())),
+};
+extern {
+ type Location=usize;
+ type Error=ParseFailure;
+ enum Token {
+ "word"=>Token::Word(<String>),
+ "quoted"=>Token::Quoted(<String>),
+ "number"=>Token::Number(<String>),
+ "text"=>Token::Text(<String>),
+ "rest"=>Token::Rest(<String>),
+ "arrow"=>Token::Arrow(<ArrowText>),
+ "stereotype"=>Token::Stereotype(<String>),
+ "color"=>Token::Color(<String>),
+ "link"=>Token::Link(<String>),
+ "anchor"=>Token::Anchor(<String>),
+ "order"=>Token::Order(<i64>),
+ "shorthand"=>Token::Shorthand(<Shorthand>),
+ "&"=>Token::And,
+ "/"=>Token::Slash,
+ ","=>Token::Comma,
+ "["=>Token::Left,
+ "]"=>Token::Right,
+ "?"=>Token::Near,
+ "open"=>Token::Open,
+ "as"=>Token::As,
+ "of"=>Token::Of,
+ "is"=>Token::Is,
+ "over"=>Token::Over,
+ "across"=>Token::Across,
+ "side"=>Token::Side(<SideWord>),
+ "create"=>Token::Create,
+ "kind"=>Token::Kind(<Kind>),
+ "note"=>Token::Note(<NoteShape>),
+ "ref"=>Token::Reference,
+ "group"=>Token::Group(<GroupWord>),
+ "life"=>Token::Life(<LifeWord>),
+ "return"=>Token::Return,
+ "autonumber"=>Token::AutoNumber,
+ "stop"=>Token::Stop,
+ "resume"=>Token::Resume,
+ "inc"=>Token::Raise,
+ "autoactivate"=>Token::AutoActivate,
+ "switch"=>Token::Switch(<bool>),
+ "divider"=>Token::Divider(<String>),
+ "delay"=>Token::Delay(<String>),
+ "space"=>Token::Space(<Option<f64>>),
+ "newpage"=>Token::Page,
+ "ignore newpage"=>Token::IgnorePages,
+ "box"=>Token::Box,
+ "end box"=>Token::EndBox,
+ "footbox"=>Token::Footbox,
+ "unlinked"=>Token::Unlinked,
+ "url"=>Token::Url,
+ "nothing"=>Token::Nothing,
+ }
+}

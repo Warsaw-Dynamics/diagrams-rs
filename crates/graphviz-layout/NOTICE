@@ -1,0 +1,13 @@
+graphviz-layout is a translation to Rust of parts of Graphviz 16.1.0 (https://graphviz.org), changed in 2026 by Warsaw
+Dynamics. Graphviz is Copyright (c) AT&T Intellectual Property and its contributors.
+
+This crate is available under the Eclipse Public License 2.0, see LICENSE. Its source code is this folder. The software that
+uses it is covered by its own licence.
+
+oracle/oracle.patch is a change of Graphviz itself, made in 2026, under the same licence.
+
+Every source file names the file of Graphviz that it translates. Parts of Graphviz come from others:
+
+- src/shapes/ellipse.rs: derived from the Java implementation by Luc Maisonobe, Copyright (c) 2003-2004, Luc Maisonobe, all
+  rights reserved, under a BSD licence. The file holds its conditions and its disclaimer.
+- src/xlabels/index.rs: derived from the R-trees of Antonin Guttman, who claims no copyright.

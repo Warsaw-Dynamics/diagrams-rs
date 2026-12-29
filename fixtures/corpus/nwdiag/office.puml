@@ -1,0 +1,12 @@
+@startnwdiag
+nwdiag {
+  network outside {
+    address = "10.0.0.x/24"
+    gate [address = "10.0.0.1"]
+  }
+  network inside {
+    gate
+    files [description = "file server"]
+  }
+}
+@endnwdiag

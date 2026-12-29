@@ -1,0 +1,122 @@
+// One line of an activity diagram.
+use crate::{activity::model::{Join, Side, Symbol}, parser::{activity::{lexer::Token, syntax::{Asked, Core, Extra, Line}}, error::ParseFailure}};
+grammar;
+
+pub Statement: Line = {
+    <lead:Extras> <core:Core> <extras:Extras> => Line{core,lead,extras},
+    <lead:Extras> <symbol:"open"> <mut extras:Extras> <title:"text"> <b:Extras> <header:"no brace"?> => { extras.extend(b); Line{core:Core::Open{symbol,title,header},lead,extras} },
+    <lead:Extras> <floating:"floating"?> "note" <side:"side"?> <extras:Extras> <text:"text"?> => Line{core:Core::Note{is_floating:floating.is_some(),side,text},lead,extras},
+    <lead:Extras> <incoming:"paren"?> "backward" <text:"action"> <extras:Extras> <outgoing:"paren"?> => Line{core:Core::Backward{incoming,text,outgoing},lead,extras},
+};
+Extras: Vec<Extra> = {
+    => Vec::new(),
+    <mut extras:Extras> <extra:Extra> => { extras.push(extra); extras },
+};
+Extra: Extra = {
+    "color" => Extra::Color(<>),
+    "stereotype" => Extra::Stereotype(<>),
+    "link" => Extra::Link(<>),
+};
+Core: Core = {
+    <"action"> => Core::Action(<>),
+    <"spot"> => Core::Spot(<>),
+    "start" => Core::Start,
+    "stop" => Core::Stop,
+    "end" => Core::End,
+    "kill" => Core::Kill,
+    "break" => Core::Break,
+    "label" <"text"> => Core::Label(<>),
+    "goto" <"text"> => Core::Goto(<>),
+    <style:"arrow"> <text:"text"?> => Core::Arrow{style,text},
+    "arrow color" => Core::ArrowColor,
+    "if" <asked:Asked> => Core::If(asked),
+    <incoming:"paren"?> "elseif" <asked:Asked> => Core::ElseIf{incoming,asked},
+    "else" <When?> => Core::Else(<>),
+    "endif" => Core::EndIf,
+    "switch" <"paren"> => Core::Switch(<>),
+    "case" <"paren"> => Core::Case(<>),
+    "endswitch" => Core::EndSwitch,
+    "repeat" <"action"?> => Core::Repeat(<>),
+    "repeat while" <asked:Loop> <out:Out?> <arrow:Tail?> => Core::RepeatWhile{asked,out,arrow},
+    "while" <Loop> => Core::While(<>),
+    "endwhile" <"paren"?> => Core::EndWhile(<>),
+    "fork" => Core::Fork,
+    "fork again" => Core::ForkAgain,
+    <join:"join"> <label:"text"?> => Core::EndFork{join,label},
+    "split" => Core::Split,
+    "split again" => Core::SplitAgain,
+    "endsplit" => Core::EndSplit,
+    "close" => Core::Close,
+    <lane:"lane"> => match lane.split_once('|') {
+        Some((name,label)) => Core::Lane{name:name.into(),label:Some(label.into())},
+        None => Core::Lane{name:lane,label:None},
+    },
+    "nothing" => Core::Nothing,
+};
+Asked: Asked = {
+    <test:"paren"> <value:Is?> <then:Then?> => Asked{test:Some(test).filter(|test| !test.is_empty()),value,then:then.flatten()},
+};
+Loop: Asked = {
+    <test:"paren"?> <value:Is?> => Asked{test,value,then:None},
+};
+Is: String = "is" <"paren">;
+Then: Option<String> = "then" <When?>;
+When: String = {
+    <"paren">,
+    "when" <"text">,
+};
+Out: String = "not" <"paren">;
+Tail: (String,Option<String>) = <"arrow"> <"text"?>;
+
+extern {
+ type Location=usize;
+ type Error=ParseFailure;
+ enum Token {
+ "action"=>Token::Action(<String>),
+ "paren"=>Token::Paren(<String>),
+ "text"=>Token::Text(<String>),
+ "arrow"=>Token::Arrow(<String>),
+ "spot"=>Token::Spot(<String>),
+ "color"=>Token::Color(<String>),
+ "stereotype"=>Token::Stereotype(<String>),
+ "link"=>Token::Link(<String>),
+ "join"=>Token::Join(<Join>),
+ "open"=>Token::Open(<Symbol>),
+ "side"=>Token::Side(<Side>),
+ "lane"=>Token::Lane(<String>),
+ "no brace"=>Token::NoBrace(<String>),
+ "arrow color"=>Token::ArrowColor,
+ "start"=>Token::Start,
+ "stop"=>Token::Stop,
+ "end"=>Token::End,
+ "kill"=>Token::Kill,
+ "break"=>Token::Break,
+ "label"=>Token::Label,
+ "goto"=>Token::Goto,
+ "if"=>Token::If,
+ "elseif"=>Token::ElseIf,
+ "else"=>Token::Else,
+ "then"=>Token::Then,
+ "is"=>Token::Is,
+ "not"=>Token::Not,
+ "when"=>Token::When,
+ "endif"=>Token::EndIf,
+ "switch"=>Token::Switch,
+ "case"=>Token::Case,
+ "endswitch"=>Token::EndSwitch,
+ "repeat"=>Token::Repeat,
+ "repeat while"=>Token::RepeatWhile,
+ "backward"=>Token::Backward,
+ "while"=>Token::While,
+ "endwhile"=>Token::EndWhile,
+ "fork"=>Token::Fork,
+ "fork again"=>Token::ForkAgain,
+ "split"=>Token::Split,
+ "split again"=>Token::SplitAgain,
+ "endsplit"=>Token::EndSplit,
+ "close"=>Token::Close,
+ "note"=>Token::Note,
+ "floating"=>Token::Floating,
+ "nothing"=>Token::Nothing,
+ }
+}

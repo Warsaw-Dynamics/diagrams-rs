@@ -1,0 +1,21 @@
+@startuml
+abstract class Item {
+  -id : long
+  +{abstract} title() : String
+}
+class Book {
+  +isbn : String
+}
+interface Lendable <<service>> {
+  +lend(member : Member)
+}
+enum State {
+  FREE
+  LENT
+}
+Item <|-- Book
+Lendable <|.. Book
+Book *-- "1..*" Page : contains
+Book o--> State
+note bottom of Page : numbered from one
+@enduml

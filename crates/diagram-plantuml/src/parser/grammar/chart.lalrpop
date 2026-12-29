@@ -1,0 +1,113 @@
+use crate::{chart::{lexer::Token, syntax::{AxisName, AxisPart, Data, Grouping, Kind, Number, Orientation, Place, Pointer, SeriesLine, SeriesPart, Side, Statement}}, style::setting::MarkerShape};
+
+grammar<'i>;
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "axis" => Token::Axis(<AxisName>),
+        "series" => Token::Series(<Kind>),
+        "stackmode" => Token::StackMode,
+        "grouping" => Token::Grouping(<Grouping>),
+        "legend" => Token::Legend,
+        "side" => Token::Side(<Side>),
+        "orientation" => Token::OrientationWord,
+        "direction" => Token::Orientation(<Orientation>),
+        "annotation" => Token::Annotation,
+        "at" => Token::At,
+        "ticks" => Token::Ticks,
+        "spacing" => Token::Spacing,
+        "end title" => Token::TitleAtEnd,
+        "grid" => Token::Grid,
+        "labels" => Token::Labels,
+        "second" => Token::SecondAxis,
+        "number" => Token::Number(<Number<'i>>),
+        "quoted" => Token::Quoted(<&'i str>),
+        "text" => Token::Text(<&'i str>),
+        "stereotype" => Token::Stereotype(<&'i str>),
+        "color" => Token::Color(<&'i str>),
+        "-->" => Token::Arrow,
+        "," => Token::Comma,
+        ":" => Token::Colon,
+        "[" => Token::OpenList,
+        "]" => Token::CloseList,
+        "(" => Token::OpenPair,
+        ")" => Token::ClosePair,
+    }
+}
+
+pub Statement: Statement<'i> = {
+    <"axis"> <"quoted"?> <AxisPart*> => Statement::Axis(<>),
+    <Series> => Statement::Series(<>),
+    "stackmode" <"grouping"> => Statement::Grouping(<>),
+    "legend" <"side"> => Statement::Legend(<>),
+    "orientation" <"direction"> => Statement::Orientation(<>),
+    "annotation" <text: "quoted"> "at" "(" <place: Place> "," <value: "number"> ")" <pointer: Pointer> => {
+        Statement::Annotation(text, (place, value.value), pointer)
+    },
+};
+
+AxisPart: AxisPart<'i> = {
+    <from: "number"> "-->" <to: "number"> => AxisPart::Range(from.value, to.value),
+    "[" <List<Label>> "]" => AxisPart::Labels(<>),
+    "ticks" "[" <List<Tick>> "]" => AxisPart::Ticks(<>),
+    "spacing" <"number"> => AxisPart::Spacing(<>.value),
+    "end title" => AxisPart::TitleAtEnd,
+    "grid" => AxisPart::Grid,
+};
+
+Label: &'i str = {
+    <"number"> => <>.text,
+    "quoted",
+    "text",
+};
+
+Tick: (f64, &'i str) = <value: "number"> ":" <text: "quoted"> => (value.value, text);
+
+Series: SeriesLine<'i> = {
+    <kind: "series"> <stereotypes: "stereotype"*> <name: "quoted"?> "[" <data: Data> "]" <parts: SeriesPart*> => {
+        SeriesLine { <> }
+    },
+};
+
+Data: Data = {
+    => Data::Values(Vec::new()),
+    <Some<Value>> => Data::Values(<>),
+    <Some<Point>> => Data::Points(<>),
+};
+
+Value: f64 = <"number"> => <>.value;
+
+Point: (f64, f64) = "(" <x: "number"> "," <y: "number"> ")" => (x.value, y.value);
+
+SeriesPart: SeriesPart<'i> = {
+    <"color"> => SeriesPart::Color(<>),
+    "second" => SeriesPart::OnSecondAxis,
+    "labels" => SeriesPart::Labels,
+    <marker: "stereotype"> =>? MarkerShape::find(marker)
+        .map(SeriesPart::Marker)
+        .ok_or_else(|| format!("unknown marker {marker:?}").into()),
+};
+
+Place: Place<'i> = {
+    <"number"> => Place::Number(<>),
+    <"quoted"> => Place::Category(<>),
+    <"text"> => Place::Category(<>),
+};
+
+Pointer: Pointer = {
+    => Pointer::None,
+    <"stereotype"> =>? match <> {
+        "arrow" => Ok(Pointer::Arrow),
+        other => Err(format!("unknown annotation style {other:?}").into()),
+    },
+};
+
+List<T>: Vec<T> = {
+    => Vec::new(),
+    <Some<T>>,
+};
+
+Some<T>: Vec<T> = <first: T> <rest: ("," <T>)*> => [first].into_iter().chain(rest).collect();

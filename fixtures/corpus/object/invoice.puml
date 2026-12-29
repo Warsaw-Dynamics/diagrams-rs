@@ -1,0 +1,13 @@
+@startuml
+object "invoice 17" as invoice {
+  total = 120
+  paid = false
+}
+object customer
+map prices {
+  bread => 4
+  tea => 9
+}
+customer --> invoice
+invoice --> prices
+@enduml

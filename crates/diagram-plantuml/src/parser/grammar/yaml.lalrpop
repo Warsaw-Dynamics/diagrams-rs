@@ -1,0 +1,35 @@
+use crate::{data::yaml::{Content, Joint, Line}, parser::yaml::Token};
+
+grammar<'i>;
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "-" => Token::Dash(<usize>),
+        "key" => Token::Key(<usize>, <&'i str>),
+        "text" => Token::Text(<usize>, <&'i str>),
+        "value" => Token::Value(<&'i str>),
+        "block" => Token::Block(<Joint>),
+        "item" => Token::Item(<String>),
+        "[" => Token::Open,
+        "," => Token::Comma,
+        "]" => Token::Close,
+    }
+}
+
+pub Line: Line<'i> = <dashes: "-"*> <content: Content?> => Line { dashes, content };
+
+Content: (usize, Content<'i>) = {
+    <key: "key"> => (key.0, Content::Key(key.1)),
+    <key: "key"> <value: "value"> => (key.0, Content::Entry(key.1, value)),
+    <key: "key"> <joint: "block"> => (key.0, Content::Block(key.1, joint)),
+    <key: "key"> "[" <items: Items> "]" => (key.0, Content::List(key.1, items)),
+    <text: "text"> => (text.0, Content::Text(text.1)),
+};
+
+Items: Vec<String> = {
+    => Vec::new(),
+    <first: "item"> <rest: ("," <"item">)*> => [first].into_iter().chain(rest).collect(),
+};

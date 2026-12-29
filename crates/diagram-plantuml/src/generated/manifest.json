@@ -1,0 +1,172 @@
+{
+  "generator": {
+    "crate": "lalrpop",
+    "defaultFeatures": false,
+    "emitComments": false,
+    "emitReport": false,
+    "emitRerunDirectives": false,
+    "emitWhitespace": true,
+    "features": [],
+    "forceBuild": true,
+    "version": "0.23.2"
+  },
+  "grammars": [
+    {
+      "generated": "crates/diagram-plantuml/src/generated/activity.rs",
+      "generatedSha256": "b591e7c4ed6e994071249de33e9ecca8cc5499f4e1fac8a012e69ada6bfd984a",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/activity.lalrpop",
+      "grammarSha256": "cc41e9209d4117740ce00a9bed6aa5051a81e74fbb5e63668fccd3b12ba441ba"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/board.rs",
+      "generatedSha256": "3d425734436b925e76fd78b7171552e48c640558388270f6a5106873d99de30b",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/board.lalrpop",
+      "grammarSha256": "38ff5c41184215bdfcdc6ffa660c75919b16702b05e39b8d9bdf7f42e9a999ca"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/bpm.rs",
+      "generatedSha256": "9c66da80d5d73c41483a2628944031c97d7ae88a5be46d58dae428a6c90c2a45",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/bpm.lalrpop",
+      "grammarSha256": "44a2b8e43884674ff49e990b36d07a91edf44c54442ae1184b6422b1f7e7b1a9"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/chart.rs",
+      "generatedSha256": "df0454a2ed616d6adbcfecd1baa1a7ddb64fe423ac54d2ea6e13bfa643f39722",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/chart.lalrpop",
+      "grammarSha256": "0bf399c7168654f32cd64760d3d47c7783be297c055342d67f1cf0b2e338f63e"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/chen.rs",
+      "generatedSha256": "21b9b9f8e410039afab0bdd9c5e2a8a6cc15e5cac6edb2879ce2d13b6a497025",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/chen.lalrpop",
+      "grammarSha256": "49214796cab7c54db9884051794f1ca9bc3768377d18ca5db5edf039b557be34"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/creole.rs",
+      "generatedSha256": "5af1c02b826f91d6b41732d0aa98785a9b708ff9812b546c24ef6d5b33e969ef",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/creole.lalrpop",
+      "grammarSha256": "cda3c1444542c99e1cb7ff95ba828d050ce9e5eb531859ea7af27a93bb9d7731"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/creoledoc.rs",
+      "generatedSha256": "2ec6ad02498de1b4b63c05eaee0022d2572981e07debfdd717f939f71802f550",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/creoledoc.lalrpop",
+      "grammarSha256": "a202751b96755c7dd7ac5ab81706e795d476348e7bede9b3263c9b5fda5d1cdc"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/ebnf.rs",
+      "generatedSha256": "3424bef14cdc6d9202c276ae66aeeff2eaf1805542da96027b3636fc8c972ca9",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/ebnf.lalrpop",
+      "grammarSha256": "20a47076bda5006aeeec73eb7597023576b173b1850f62864310271c3d23e824"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/files.rs",
+      "generatedSha256": "50ff0a1d56809d088572d933febaf752ac7f37a088e2e11f811e35b88ba466d4",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/files.lalrpop",
+      "grammarSha256": "c7805b8ccf8560024aa91e760005a42cd42f67c07bbcba27e242f8060bc7d568"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/flow.rs",
+      "generatedSha256": "de3d7586e57185781fccb5c79f541c4be1ee971b405f2b778f3f7dcebea9de59",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/flow.lalrpop",
+      "grammarSha256": "bd0ee7da648a923deb9576edc16936b05fb6042f23528ca1162c0776b31e4c91"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/gantt.rs",
+      "generatedSha256": "cb0582de8405be0963cbcc589cdd69b82ee5d4371c154a0c8db580bc159fb1e5",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/gantt.lalrpop",
+      "grammarSha256": "ce240c1b16f5749005a58702264fd1db709f612d38cd3bcdc9cf27e61b9ca554"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/git.rs",
+      "generatedSha256": "b5483954c7e70f86aa5aa742089291f2a7cfbc2f84143c69181444636f9b0dfd",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/git.lalrpop",
+      "grammarSha256": "8990218fe1e79253402e6c983abf86e74df6f959e7e7c963e3cae2bffcd32b78"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/graph.rs",
+      "generatedSha256": "1ffdc4a101347f8c6142a270811c52bdde24daa32297a0561c2ee11783571ae0",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/graph.lalrpop",
+      "grammarSha256": "ad8457add7e7e1260e2fc2061c032b28c907c6d5b97fa3804b2cd4213ca47196"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/hcl.rs",
+      "generatedSha256": "06b785bd1f0103130109714aedde11321b4c17bcdadfd06853cbb37ae65229f6",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/hcl.lalrpop",
+      "grammarSha256": "95e480be1d581a0c4ec29710f60dac626f7288b956d733993fb15dfa06574b27"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/header.rs",
+      "generatedSha256": "d9602165671fba1fda382010cab1a00a6b57ea605493eba82b3f11cddf9ee0ca",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/header.lalrpop",
+      "grammarSha256": "2b0f659bcd99ac2b4526dd4dba006aefc5986f8b4ea24ff2c1d88f2fb54895cf"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/json.rs",
+      "generatedSha256": "d607bac4bab9e416c6ff18c7443630a8e01fd84d5a06fd1c3c9e90a6fd0b2450",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/json.lalrpop",
+      "grammarSha256": "a94f941b8a7b079699a388987121d94fb9c84458c86c8356a8481c7a9a91cb15"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/legacy.rs",
+      "generatedSha256": "1eb3ad21ca01548b6d7ea73665188bc0fb506ef775f36c6634a13bbb5b79b6a5",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/legacy.lalrpop",
+      "grammarSha256": "4c8836346e3bbb50cd8e8cc7a36389a672c5271c8098e55001d2085496c2ba05"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/nwdiag.rs",
+      "generatedSha256": "83b27854ba5ebf632776e1a33ba24aeac8f4fa5ea6f273f5077a47b2282b739f",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/nwdiag.lalrpop",
+      "grammarSha256": "ad8ccda5a2b681ff896d22c221d892d63dba9024663d255d217768bc50b595d2"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/packet.rs",
+      "generatedSha256": "231b31a7df15cacce333323ec2232758324b3e53ec77dd5ec954fbcb553fd55a",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/packet.lalrpop",
+      "grammarSha256": "940401ae9e8d2df7768b93ea19850eedb207c502ef581178ca77298bc0b5b700"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/regex.rs",
+      "generatedSha256": "4c3f8999f84dc01d49a706c5b66d4412a7d4da0f3b6bf8842d1b21f446e37666",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/regex.lalrpop",
+      "grammarSha256": "e85a978b8dc2f1c24f201f636b8097c76b9fa90a4facdf05c69aa6d900b7e87d"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/salt.rs",
+      "generatedSha256": "f93ccd5b072642814f6a69cc86beccd231a52962ba2b6fa3c9dd4386ccb6a0ab",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/salt.lalrpop",
+      "grammarSha256": "6776695deb6409b2e32021e9eb7cdea8c472824f0136fe744d1173c10190fd7c"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/sequence.rs",
+      "generatedSha256": "51d0036c9216981bb4bee9ecd10ad8067fa2496410d93eddcd5c8f1dac204ced",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/sequence.lalrpop",
+      "grammarSha256": "b69007d25bfef9c773b6f45cbd3ae1bd4c9ac0cd8b818cf1c519674f0a26006a"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/timing.rs",
+      "generatedSha256": "871ef5ada4e96877158a863c1a971d680fe975e20f9356633ddeefa238c13008",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/timing.lalrpop",
+      "grammarSha256": "d051ac1df648832bb0bae8189a6d988f980da894c97d43ce6b8a7e56ad43ea1d"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/tree.rs",
+      "generatedSha256": "2dd3322d434ed0ff79c58e56dc04c1644587d18d18bc56f3c475f9e41b2353a9",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/tree.lalrpop",
+      "grammarSha256": "2e349f536d863f1be26116eaf609acc81f8c7982f75d7766d827d59ab48a12bd"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/wire.rs",
+      "generatedSha256": "a68d86e445374d2dce082a4ecd22a1842721f715384975ff5b8e78a629aa4e72",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/wire.lalrpop",
+      "grammarSha256": "7c451b1076e4fa2ae8718bab58436a6538a43b82bb08d9aa376f493f8675976b"
+    },
+    {
+      "generated": "crates/diagram-plantuml/src/generated/yaml.rs",
+      "generatedSha256": "2f67b961a0d50752c4f66e7a3c1bb912b1b0ee23e547fcd933882242a071208e",
+      "grammar": "crates/diagram-plantuml/src/parser/grammar/yaml.lalrpop",
+      "grammarSha256": "766ba951d7e70fff482e0a5f11f4bdb0390c269c1f36d117b1102f078a2bd801"
+    }
+  ],
+  "schema": 1
+}

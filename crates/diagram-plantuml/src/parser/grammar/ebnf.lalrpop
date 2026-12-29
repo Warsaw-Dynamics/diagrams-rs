@@ -1,0 +1,78 @@
+use crate::{parser::ebnf::{Rule, Token}, railroad::tile::{Count, Frame, Notes, Tile}};
+
+grammar<'i>;
+
+extern {
+    type Location = usize;
+    type Error = String;
+
+    enum Token<'i> {
+        "word" => Token::Word(<&'i str>),
+        "text" => Token::Text(<&'i str>),
+        "special" => Token::Special(<&'i str>),
+        "comment" => Token::Comment(<&'i str>),
+        "=" => Token::Equals,
+        ";" => Token::End,
+        "," => Token::Comma,
+        "|" => Token::Pipe,
+        "-" => Token::Minus,
+        "*" => Token::Times,
+        "(" => Token::Open,
+        ")" => Token::Close,
+        "[" => Token::OpenOptional,
+        "]" => Token::CloseOptional,
+        "{" => Token::OpenRepeat,
+        "}" => Token::CloseRepeat,
+        "}-" => Token::CloseRepeatOnce,
+    }
+}
+
+pub Rules: Vec<Rule> = <Rule+>;
+
+Rule: Rule = <above: Comment?> <name: "word"> <below: Comment?> "=" <tile: Choice?> ";" => Rule {
+    name: name.to_owned(),
+    notes: Notes { above, below },
+    tile: tile.unwrap_or(Tile::Empty),
+};
+
+Choice: Tile = <rest: (<Sequence> "|")*> <last: Last> =>
+    Tile::choose(rest.into_iter().chain([last]).collect());
+
+// PlantUML excepts everything after the minus.
+Last: Tile = {
+    <Sequence>,
+    <mut tiles: Row> "-" <but: Choice> => {
+        tiles.push(Tile::Not(Box::new(but)));
+        Tile::follow(tiles)
+    },
+};
+
+Sequence: Tile = <Row> => Tile::follow(<>);
+
+Row: Vec<Tile> = <first: Counted> <rest: ("," <Counted>)*> =>
+    [first].into_iter().chain(rest).collect();
+
+Counted: Tile = {
+    <Annotated>,
+    <count: "word"> "*" <tile: Annotated> => {
+        let text = format!("{count}\u{d7}");
+        tile.repeat(if count == "0" { Count::MaybeTimes(text) } else { Count::Times(text) })
+    },
+};
+
+Annotated: Tile = <above: Comment?> <tile: Atom> <below: Comment?> =>
+    tile.annotate(Notes { above, below });
+
+Atom: Tile = {
+    <name: "word"> => Tile::named(Frame::Name, name),
+    <text: "text"> => Tile::named(Frame::Literal, text),
+    <text: "special"> => Tile::named(Frame::Special, text),
+    "(" <Choice> ")",
+    "[" <tile: Choice> "]" => tile.repeat(Count::AtMostOnce),
+    "{" <tile: Choice> "}" => tile.repeat(Count::Any),
+    "{" <tile: Choice> "}-" => tile.repeat(Count::AtLeastOnce),
+};
+
+// Of several comments in a row the last counts.
+Comment: String = <comments: "comment"+> =>
+    comments.last().map(|text| (*text).to_owned()).unwrap_or_default();

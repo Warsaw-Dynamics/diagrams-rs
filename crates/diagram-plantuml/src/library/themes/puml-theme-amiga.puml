@@ -1,0 +1,31 @@
+' White on blue, after the first Workbench of the Amiga; written for this project.
+<style>
+root {
+  BackgroundColor #0B58A8
+  LineColor #FFFFFF
+  FontColor #FFFFFF
+  FontName Verdana
+  HyperLinkColor #FDA325
+  LineThickness 1
+  Margin 5
+}
+document {
+  title, header, footer, caption {
+    LineThickness 0
+  }
+  title {
+    FontSize 22
+  }
+}
+groupHeader, referenceHeader, separator {
+  BackgroundColor #FFFFFF
+  FontColor #0B58A8
+  FontStyle bold
+}
+node {
+  MaximumWidth 300
+}
+</style>
+skinparam BackgroundColor #0B58A8
+skinparam CircledCharacterFontColor #0B58A8
+skinparam CircledCharacterRadius 9

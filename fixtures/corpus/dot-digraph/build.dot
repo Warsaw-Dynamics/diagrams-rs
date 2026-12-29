@@ -1,0 +1,8 @@
+digraph build {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#e8f0ff"];
+  source -> compile -> link;
+  source -> docs [style=dashed, label="optional"];
+  {rank=same; link; docs}
+  link -> compile [constraint=false, color=red, arrowhead=empty];
+}
